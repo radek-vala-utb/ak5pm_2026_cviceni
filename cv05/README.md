@@ -2,7 +2,22 @@
 
 **Cíl:** uživatel se zaregistruje e-mailem a heslem, přihlásí se a pracuje pouze se svou historií ve Firestore. Stejný účet má stejná data i na jiném zařízení.
 
-Navazujte na dokončené CV04. Dnes jednou přepojíte stránky z `CounterService` na `CloudCounterService`. Model ani `CounterComponent` se nemění. Nejdříve dokončete přihlášení (kroky 1–5); teprve potom připojte cloud (kroky 6–9).
+Navazujeme na dokončené [CV04 – sdílená služba a lokální perzistence](https://github.com/radek-vala-utb/ap5pm_2026_cviceni/blob/main/cv04/README.md) z [podkladů ke cvičením AP5PM](https://github.com/radek-vala-utb/ap5pm_2026_cviceni).
+
+Můžete pokračovat ve svém projektu po CV04 nebo použít [finální zdrojový kód CV04](https://github.com/radek-vala-utb/ap5pm-cviceni-solution) ve větvi `cv04_final`. Připravené řešení získáte následujícími příkazy. Spusťte je v adresáři pro své projekty, kde ještě neexistuje podadresář `counter-app`:
+
+```bash
+git clone https://github.com/radek-vala-utb/ap5pm-cviceni-solution.git counter-app
+cd counter-app
+git switch cv04_final
+npm install
+```
+
+Další příkazy a úpravy provádějte v tomto projektu `counter-app`.
+
+Pokud jste si projekt připravili podle úvodu těchto podkladů, klonování a instalaci neopakujte.
+
+Nejprve přidejte registraci, přihlášení a odhlášení (kroky 1–5). Potom vytvořte `CloudCounterService` a propojte ji se stránkami Počítadlo a Historie (kroky 6–9).
 
 ## 1. Připravte projekt a Firebase
 
@@ -17,7 +32,7 @@ npm install firebase@12
 Ve [Firebase Console](https://console.firebase.google.com/) vytvořte projekt. Google Analytics pro cvičení nepotřebujete.
 
 1. Přidejte do projektu **webovou aplikaci** (ikona `</>`); Hosting nyní nezapínejte. Zkopírujte její objekt `firebaseConfig`.
-2. V **Authentication → Sign-in method** povolte **Email/Password**. Passwordless ani Anonymous nepovolujte.
+2. V **Authentication → Sign-in method** povolte **Email/Password**.
 3. V **Firestore Database** vytvořte databázi **Standard**, zvolte evropskou oblast a **Production mode**. Pro výuku postačí plán Spark; placené služby nepotřebujeme.
 4. Na kartě **Rules** nahraďte pravidla obsahem níže a stiskněte **Publish**. Stejný obsah uložte do `firestore.rules` v kořeni vlastní aplikace. Je také v [podkladech](../podklady/firestore.rules).
 
@@ -137,7 +152,7 @@ Po registraci je uživatel rovnou přihlášen. Heslo neukládáme do Preference
 
 ### 4.1 Importy a stav
 
-V `src/app/app.component.ts` doplňte tyto importy k existujícím. Původní import `Component` ponechte. Používané komponenty z Ionicu přidejte také do pole `imports` dekorátoru, stejně jako `FormsModule`. `NgForm` je typ a do pole nepatří.
+V `src/app/app.component.ts` doplňte tyto importy k existujícím. Import `Component` ponechte. Používané komponenty z Ionicu přidejte také do pole `imports` dekorátoru, stejně jako `FormsModule`. `NgForm` je typ a do pole nepatří.
 
 ```typescript
 import { inject, signal } from '@angular/core';
@@ -217,7 +232,7 @@ Pro nesprávné přihlašovací údaje používáme obecnou zprávu. Vývojářs
 
 ### 4.3 Obalte existující router
 
-V `app.component.html` ponechte `<ion-app>` a původní `<ion-router-outlet>`. **Uvnitř `ion-app` před router** vložte:
+V `app.component.html` ponechte `<ion-app>` a `<ion-router-outlet>`. **Uvnitř `ion-app` před router** vložte:
 
 ```html
 @if (!auth.ready()) {
@@ -255,7 +270,7 @@ V `app.component.html` ponechte `<ion-app>` a původní `<ion-router-outlet>`. *
 }
 ```
 
-`name` připojí pole k `NgForm`, `ngSubmit` funguje i klávesou Enter. Šestimístné minimum je základ formuláře; případnou přísnější politiku hesel vyhodnotí Firebase. Přihlášenému uživateli se vykreslí původní aplikace se záložkami.
+`name` připojí pole k `NgForm`, `ngSubmit` funguje i klávesou Enter. Šestimístné minimum je základ formuláře; případnou přísnější politiku hesel vyhodnotí Firebase. Přihlášenému uživateli se vykreslí aplikace se záložkami.
 
 ## 5. Odhlášení a první kontrolní bod
 
@@ -307,9 +322,9 @@ Na začátek existujícího `ion-content` přidejte:
 
 **Teď ověřte:** `npm run lint`, `ionic build`, potom `ionic serve`. Vytvořte cvičný účet A, obnovte stránku, odhlaste se a přihlaste znovu. Ve Firebase **Authentication → Users** najděte jeho e-mail a UID. Vyzkoušejte nesprávné heslo a následný správný pokus.
 
-Historie je v tomto kontrolním bodě ještě lokální. Přihlášení samo data nepřesouvá a účty zatím neslouží k oddělení historie. Následující část přidá finální úložiště, přihlašovací službu už neměníte.
+Historie je v tomto kontrolním bodě ještě lokální. Přihlášení samo data nepřesouvá a účty zatím neslouží k oddělení historie. V následující části přidáte ukládání a oddělení dat podle účtu ve Firestore.
 
-## 6. Cloudová služba rovnou s živým odběrem
+## 6. Cloudová služba s živým odběrem
 
 ```bash
 npx ng generate service services/cloud-counter --type=service --skip-tests
@@ -348,7 +363,7 @@ readonly errorMessage = computed(
 );
 ```
 
-Veřejné názvy `counters` a `initialized` znáte z lokální služby. `owner` zabrání zobrazení předchozí historie hned při změně účtu, ještě před spuštěním efektu. `busy` slouží pro rozběhnutý zápis.
+`counters` poskytuje seznam záznamů a `initialized` oznamuje dokončení načítání. `owner` zabrání zobrazení předchozí historie hned při změně účtu, ještě před spuštěním efektu. `busy` slouží pro rozběhnutý zápis.
 
 ### 6.3 Konstruktor reaguje na účet
 
@@ -431,7 +446,7 @@ async remove(id: string): Promise<void> {
 }
 ```
 
-`setDoc` uloží dokument pod existujícím `id`, `deleteDoc` jej odstraní. Pole historie sami nepřepisujeme a po zápisu nenačítáme znovu: vykreslení obslouží posluchač.
+`setDoc` uloží dokument pod existujícím `id`, `deleteDoc` jej odstraní. Změnu dat předá posluchač `onSnapshot()` do signalu historie a Angular aktualizuje seznam.
 
 ### 6.6 Vymazání celé načtené historie
 
@@ -452,9 +467,9 @@ async clear(): Promise<void> {
 }
 ```
 
-Zachováme tlačítko z CV04. Dávka smaže všechny **aktuálně načtené** dokumenty jedním potvrzením. Limit 400 je konzervativní omezení výukové aplikace; velké databáze bychom mazali jinak. Současně přidaný záznam z jiného zařízení může zůstat. Do dotazu proto v povinné části nepřidávejte `limit()`.
+Metodu `clear()` zavolá tlačítko **Vymazat vše**. Dávka smaže všechny **aktuálně načtené** dokumenty jedním potvrzením. Limit 400 je konzervativní omezení výukové aplikace; velké databáze bychom mazali jinak. Současně přidaný záznam z jiného zařízení může zůstat. Do dotazu proto v povinné části nepřidávejte `limit()`.
 
-## 7. Jediné přepojení stránek
+## 7. Propojení stránek s cloudovou službou
 
 ### První záložka
 
@@ -464,7 +479,7 @@ V `src/app/tab1/tab1.page.ts` nahraďte import lokálního `CounterService`:
 import { CloudCounterService } from '../services/cloud-counter.service';
 ```
 
-Původní injekci nahraďte následující. Je veřejná, protože její chybu doplníme do šablony.
+Injekci služby nahraďte následující. Je veřejná, protože její chybu doplníme do šablony.
 
 ```typescript
 readonly counterService = inject(CloudCounterService);
@@ -507,7 +522,7 @@ U obou existujících tlačítek **Odstranit** a **Vymazat vše** doplňte atrib
 [disabled]="counterService.busy()"
 ```
 
-Původní větvení načítání / prázdná historie / seznam i `DatePipe` ponechte. Starý `CounterService` a jeho testy zůstanou v projektu; stránky ho už nepoužívají. Jeho data z Preferences se do Firestore nepřenášejí.
+Ponechte větvení načítání / prázdná historie / seznam i `DatePipe`. Stránky nyní používají `CloudCounterService`. Data z Preferences se do Firestore automaticky nepřenášejí.
 
 ## 8. Ověření účtů a synchronizace
 
@@ -552,11 +567,11 @@ git commit -m "CV05: ucet a cloudova historie"
 | Historie je po přepojení prázdná | Preferences se nepřenášejí, vytvořte nový cloudový záznam. |
 | Čekání na zápis nekončí | Obnovte internet, zkontrolujte Network a Console; čekající operace může být potvrzena až po připojení. |
 | Druhé okno má jiná data | Porovnejte e-mail i UID; přihlaste stejný účet. |
-| Chyba `initialize()` při sestavení | V Historii zůstala stará metoda `ngOnInit()`; v kroku 7 se odstraňuje. |
+| Chyba `initialize()` při sestavení | Odstraňte metodu `ngOnInit()` Historie podle kroku 7; odběr dat zajišťuje cloudová služba. |
 
 ## Dobrovolně po dokončení
 
-Vyberte jeden úkol: potvrzení před smazáním historie, reset hesla přes `sendPasswordResetEmail()`, nebo validace polí ve Firestore Rules. OAuth a převod anonymního účtu nejsou součástí tohoto zkráceného postupu.
+Vyberte jeden úkol: potvrzení před smazáním historie, reset hesla přes `sendPasswordResetEmail()`, nebo validace polí ve Firestore Rules.
 
 ## Zdroje
 

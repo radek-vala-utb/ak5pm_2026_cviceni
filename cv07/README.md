@@ -1,6 +1,6 @@
 # CV07 – stejná aplikace na Androidu
 
-**Cíl:** zabalit webovou aplikaci z CV06 do Capacitor kontejneru, spustit ji na zařízení a vytvořit debug APK. Angular komponenty, cloudovou službu ani REST API nepřepisujete.
+**Cíl:** zabalit webovou aplikaci z CV06 do Capacitor kontejneru, spustit ji na zařízení a vytvořit debug APK.
 
 ## Předem doma: připravte prostředí
 
@@ -43,7 +43,7 @@ webDir: 'www',
 
 `appId` identifikuje nativní aplikaci, `appName` je název pod ikonou a `webDir` odkazuje na webový výstup. V `www` musí po sestavení ležet `index.html`; projekt z CV04 má odpovídající `outputPath` v `angular.json`.
 
-Máte-li již vlastní Android projekt, jeho `appId` ponechte a tento krok přeskočte. Po vygenerování Androidu samotná změna `appId` v konfiguraci nepřejmenuje nativní balíček. Do odevzdávané konfigurace nepřidávejte `server.url`; aplikace má používat zabalené soubory.
+Máte-li již vlastní Android projekt, jeho `appId` ponechte a tento krok přeskočte. Po vygenerování Androidu samotná změna `appId` v konfiguraci nepřejmenuje nativní balíček. Do konfigurace nepřidávejte `server.url`; aplikace má používat zabalené soubory.
 
 ## 3. Přidejte platformu jednou
 
@@ -113,7 +113,7 @@ APK běžně vznikne zde, relativně ke kořeni `counter-app`:
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Jde o výukové debug sestavení podepsané vývojovým klíčem. Publikace do Google Play, release podpis a správa keystore jsou mimo povinný rozsah. APK přiložte samostatně k odevzdání, sestavený soubor necommitujte.
+Jde o výukové debug sestavení podepsané vývojovým klíčem. Publikace do Google Play, release podpis a správa keystore jsou mimo povinný rozsah. Sestavený APK soubor necommitujte.
 
 ## 8. Git a dokončení
 
@@ -152,7 +152,7 @@ Pokud jste měnili také text ve `src/`, přidejte před commitem i tento konkr�
 - [ ] Obnovení relace, odhlášení a jiný účet fungují.
 - [ ] REST API zobrazuje seznam i chybu a lze požadavek opakovat.
 - [ ] Umím vysvětlit build → sync → run.
-- [ ] APK je k dispozici k odevzdání; Git neobsahuje lokální cesty ani sestavené soubory.
+- [ ] Git neobsahuje lokální cesty ani sestavené soubory.
 
 ## Když se nedaří
 

@@ -4,6 +4,21 @@ Výukové návody pro kombinované studium předmětu Programování mobilních 
 
 Tento repozitář obsahuje **zadání**, nikoliv hotovou aplikaci. Návody si otevřete vedle svého projektu `counter-app`; všechny příkazy a úpravy zdrojových souborů provádějte v něm. Vaše aplikace má vlastní Git repozitář.
 
+## Výchozí projekt po CV04
+
+Navazujeme na dokončené [CV04 – sdílená služba a lokální perzistence](https://github.com/radek-vala-utb/ap5pm_2026_cviceni/blob/main/cv04/README.md) z [podkladů ke cvičením AP5PM](https://github.com/radek-vala-utb/ap5pm_2026_cviceni).
+
+Můžete pokračovat ve svém projektu po CV04 nebo použít [finální zdrojový kód CV04](https://github.com/radek-vala-utb/ap5pm-cviceni-solution) ve větvi `cv04_final`. Připravené řešení získáte následujícími příkazy. Spusťte je v adresáři pro své projekty, kde ještě neexistuje podadresář `counter-app`:
+
+```bash
+git clone https://github.com/radek-vala-utb/ap5pm-cviceni-solution.git counter-app
+cd counter-app
+git switch cv04_final
+npm install
+```
+
+Další příkazy a úpravy provádějte v tomto projektu `counter-app`.
+
 ## Postup
 
 | Cvičení | Výsledek | Orientační čas samostatné práce |
@@ -12,7 +27,7 @@ Tento repozitář obsahuje **zadání**, nikoliv hotovou aplikaci. Návody si ot
 | [CV06 – REST API](cv06/README.md) | České svátky na třetí záložce | 35–45 min |
 | [CV07 – Android](cv07/README.md) | Stejná aplikace na telefonu nebo emulátoru, debug APK | 30–45 min s připraveným prostředím |
 
-Časy jsou odhady, nikoliv délka povinné kontaktní výuky. Firebase Console a Android Studio si připravte před setkáním. Vyučující může rozdělit CV05 na přihlášení a cloudovou historii; mezi nimi se kód nepřepisuje.
+Časy jsou odhady, nikoliv délka povinné kontaktní výuky. Firebase Console a Android Studio si připravte před setkáním. Vyučující může rozdělit CV05 na přihlášení a cloudovou historii.
 
 ## Než začnete
 
@@ -22,7 +37,7 @@ Tento repozitář obsahuje **zadání**, nikoliv hotovou aplikaci. Návody si ot
 - Projdou `npm run lint` a `ionic build`.
 - Máte Google účet pro Firebase a přístup k internetu.
 
-Držíme technologickou řadu původního kurzu: Node.js 26, Angular 22, Ionic 9, Capacitor 8.5 a TypeScript 6. Existující projekt nepřevádějte na novou hlavní verzi frameworku. V CV05 doplníte Firebase JS SDK 12.
+Používáme: Node.js 26, Angular 22, Ionic 9, Capacitor 8.5 a TypeScript 6. Existující projekt nepřevádějte na novou hlavní verzi frameworku. V CV05 doplníte Firebase JS SDK 12.
 
 ## Jak číst ukázky
 
@@ -32,15 +47,8 @@ Vygenerovanou kostru ponechte a skládejte ji z bloků. Krátké nové soubory m
 
 ## Jak se aplikace rozšiřuje
 
-1. V CV05 přidáte hotový způsob přihlášení e-mailem a heslem. Potom novou cloudovou službu a jednou na ni přepojíte dvě stránky.
-2. Cloudová historie od začátku používá `onSnapshot()` a reaguje na změnu účtu. Nevytváříte dočasnou verzi s anonymním účtem ani opakovaným ručním načítáním.
-3. V CV06 doplníte službu REST API a obsah třetí záložky. Počítadlo a historii již neměníte.
-4. V CV07 zabalíte dokončený web do Android aplikace. Přihlašování i REST používají stejný kód.
+1. V CV05 přidáte přihlášení e-mailem a heslem a cloudovou historii. Změny dat sleduje `onSnapshot()` a přístup k historii se řídí přihlášeným účtem.
+2. V CV06 doplníte službu REST API a seznam svátků na třetí záložce.
+3. V CV07 zabalíte dokončený web do Android aplikace a ověříte přihlášení, historii i REST API na zařízení.
 
-Data z Preferences se automaticky nepřenášejí. Po přepojení na cloud začíná každý nový účet prázdnou historií; původní lokální služba zůstává v projektu pro porovnání.
-
-## Odevzdání
-
-Ve vlastním repozitáři odevzdejte zdrojový kód, `package-lock.json`, `firestore.rules` a po CV07 také nativní projekt `android/` bez sestavených souborů a lokálních cest. Přiložte krátké ověření: dva účty mají oddělená data, stejný účet sdílí historii mezi webem a Androidem, API zobrazí data i chybu. Debug APK přiložte k odevzdání samostatně podle pokynů vyučujícího.
-
-Pro vyučujícího: [organizace výuky a omezení rozsahu](LEKTOR.md), [záznam ověření návodů](OVERENI.md).
+Každý nový účet začíná prázdnou cloudovou historií. Data uložená v Preferences se automaticky nepřenášejí.

@@ -1,6 +1,6 @@
 # CV06 – REST API na třetí záložce
 
-**Cíl:** načíst české státní svátky ze vzdáleného REST API a zobrazit načítání, výsledek, prázdný stav i chybu s možností opakování. Přihlašování ani cloudovou historii z CV05 neměníte.
+**Cíl:** načíst české státní svátky ze vzdáleného REST API a zobrazit načítání, výsledek, prázdný stav i chybu s možností opakování.
 
 Povinná část zobrazuje seznam svátků aktuálního roku. Výběr svátku a odpočet jsou bonus; nejsou podmínkou pochopení HTTP komunikace. Třetí záložka ponechá i vaše jméno z CV04.
 
@@ -58,7 +58,7 @@ export interface PublicHoliday {
 }
 ```
 
-Popisujeme pouze používanou část odpovědi. Model `SavedCounter` se nemění. TypeScript rozhraní nekontroluje data přijatá za běhu; v základní části spoléháme na dokumentovaný formát API.
+Popisujeme pouze používanou část odpovědi. TypeScript rozhraní nekontroluje data přijatá za běhu; v základní části spoléháme na dokumentovaný formát API.
 
 ## 4. API služba po blocích
 
@@ -236,7 +236,7 @@ git commit -m "CV06: ceske svatky z REST API"
 
 ## Dobrovolně
 
-Zobrazte datum česky pomocí `DatePipe`, přidejte výběr roku nebo odpočet do vybraného svátku. Odpočet je samostatné rozšíření; neukládejte jej jako ruční počítadlo do historie.
+Zobrazte datum česky pomocí `DatePipe`, přidejte výběr roku nebo odpočet do vybraného svátku. Odpočet vypočítejte z data vybraného svátku a dnešního data.
 
 ## Zdroje
 
