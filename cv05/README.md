@@ -141,7 +141,7 @@ npx ng generate service services/account --type=service --skip-tests
 Do `src/app/services/account.service.ts` doplňte importy. Ponechte `@Injectable({ providedIn: 'root' })` a třídu `AccountService`. Prázdný vygenerovaný konstruktor odstraňte, v dalším kroku vložíte skutečný.
 
 ```typescript
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -168,15 +168,14 @@ readonly userId = computed(() => this.user()?.uid ?? null);
 
 ```typescript
 constructor() {
-  const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
+  onAuthStateChanged(firebaseAuth, (user) => {
     this.userState.set(user);
     this.readyState.set(true);
   });
-  inject(DestroyRef).onDestroy(unsubscribe);
 }
 ```
 
-Firebase SDK obnoví relaci a oznamuje přihlášení i odhlášení. Návratová funkce posluchač odpojí při zániku služby. Stav účtu měníme na jediném místě.
+Firebase SDK obnoví relaci a oznamuje přihlášení i odhlášení. Posluchač sleduje stav účtu po celou dobu existence aplikace. Stav účtu měníme na jediném místě.
 
 ### 3.3 Tři operace
 
