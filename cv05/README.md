@@ -508,25 +508,34 @@ constructor() {
 
 `as SavedCounter` není validace dat za běhu. V povinné části čteme dokumenty vytvořené vlastní aplikací; validace je bonus.
 
-### 6.4 Soukromé pomocné metody
+### 6.4 Kolekce aktuálního účtu
+
+Do třídy přidejte krátkou metodu pro sestavení odkazu na kolekci:
 
 ```typescript
 private userCounters(uid: string) {
   return collection(firestore, 'users', uid, 'counters');
 }
+```
 
-private async change(action: (uid: string) => Promise<void>): Promise<void> {
+Vytvoření odkazu ještě data nenačítá. UID určuje vlastníka historie a předáme ho každé operaci.
+
+### 6.5 Přidání záznamu
+
+```typescript
+async add(counter: SavedCounter): Promise<void> {
   const uid = this.auth.userId();
   if (uid === null || this.busy()) {
     return;
   }
+
   this.error.set('');
   this.busy.set(true);
   try {
-    await action(uid);
+    await setDoc(doc(this.userCounters(uid), counter.id), counter);
   } catch {
     if (this.auth.userId() === uid) {
-      this.error.set('Změnu se nepodařilo uložit. Zkontrolujte síť a pravidla.');
+      this.error.set('Záznam se nepodařilo uložit. Zkontrolujte síť a pravidla.');
     }
   } finally {
     this.busy.set(false);
@@ -534,46 +543,72 @@ private async change(action: (uid: string) => Promise<void>): Promise<void> {
 }
 ```
 
-`change()` sdílí kontrolu přihlášení, čekání a chyby pro tři operace. UID zachytíme před asynchronním zápisem, aby se rozběhnutá operace po přepnutí účtu nepřesměrovala na jiného vlastníka. Zápis ve Firestore může bez sítě čekat na potvrzení; toto cvičení provádějte online.
+Postup čtěte shora: získáme UID, ověříme přihlášení a volný stav, smažeme starou chybu a zapneme čekání. `setDoc()` uloží objekt pod jeho `id`. `catch` zobrazí chybu a `finally` ukončí čekání při úspěchu i neúspěchu.
 
-### 6.5 Přidání a odstranění
+UID zachytíme před asynchronním zápisem, aby se rozběhnutá operace po přepnutí účtu nepřesměrovala na jiného vlastníka. V `catch` ověříme, že jde stále o stejný účet; opožděná chyba se tak nezobrazí jinému uživateli. Stejnou kontrolu použijeme i při mazání.
+
+Zápis ve Firestore může bez sítě čekat na potvrzení. Toto cvičení provádějte online.
+
+### 6.6 Odstranění záznamu
 
 ```typescript
-async add(counter: SavedCounter): Promise<void> {
-  await this.change(async (uid) => {
-    await setDoc(doc(this.userCounters(uid), counter.id), counter);
-  });
-}
-
 async remove(id: string): Promise<void> {
-  await this.change(async (uid) => {
+  const uid = this.auth.userId();
+  if (uid === null || this.busy()) {
+    return;
+  }
+
+  this.error.set('');
+  this.busy.set(true);
+  try {
     await deleteDoc(doc(this.userCounters(uid), id));
-  });
+  } catch {
+    if (this.auth.userId() === uid) {
+      this.error.set('Záznam se nepodařilo odstranit. Zkontrolujte síť a pravidla.');
+    }
+  } finally {
+    this.busy.set(false);
+  }
 }
 ```
 
-`setDoc` uloží dokument pod existujícím `id`, `deleteDoc` jej odstraní. Změnu dat předá posluchač `onSnapshot()` do signalu historie a Angular aktualizuje seznam.
+`deleteDoc()` odstraní dokument podle `id`. Kontrola účtu, stav čekání a obsluha chyby mají stejný postup jako při přidání. Změnu dat předá posluchač `onSnapshot()` do signalu historie a Angular aktualizuje seznam.
 
-### 6.6 Vymazání celé načtené historie
+### 6.7 Vymazání celé načtené historie
 
 ```typescript
 async clear(): Promise<void> {
+  const uid = this.auth.userId();
+  if (uid === null || this.busy()) {
+    return;
+  }
   if (!this.initialized() || this.counters().length > 400) {
     this.error.set('Hromadné mazání použijte až po načtení, nejvýše pro 400 záznamů.');
     return;
   }
+
   const counters = this.counters();
-  await this.change(async (uid) => {
+  this.error.set('');
+  this.busy.set(true);
+  try {
     const batch = writeBatch(firestore);
     for (const counter of counters) {
       batch.delete(doc(this.userCounters(uid), counter.id));
     }
     await batch.commit();
-  });
+  } catch {
+    if (this.auth.userId() === uid) {
+      this.error.set('Historii se nepodařilo vymazat. Zkontrolujte síť a pravidla.');
+    }
+  } finally {
+    this.busy.set(false);
+  }
 }
 ```
 
-Metodu `clear()` zavolá tlačítko **Vymazat vše**. Dávka smaže všechny **aktuálně načtené** dokumenty jedním potvrzením. Limit 400 je konzervativní omezení výukové aplikace; velké databáze bychom mazali jinak. Současně přidaný záznam z jiného zařízení může zůstat. Do dotazu proto v povinné části nepřidávejte `limit()`.
+Metodu `clear()` zavolá tlačítko **Vymazat vše**. Po kontrole účtu a načtení historie připravíme dávku odstranění. `batch.commit()` odešle všechny operace společně; čekání a chybu obsloužíme stejně jako v předchozích metodách.
+
+Dávka smaže všechny **aktuálně načtené** dokumenty jedním potvrzením. Limit 400 je konzervativní omezení výukové aplikace; velké databáze bychom mazali jinak. Současně přidaný záznam z jiného zařízení může zůstat. Do dotazu proto v povinné části nepřidávejte `limit()`.
 
 ## 7. Propojení stránek s cloudovou službou
 
