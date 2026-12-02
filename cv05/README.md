@@ -50,22 +50,70 @@ service cloud.firestore {
 
 Dokument bude na cestě `users/{uid}/counters/{id}`. Pravidlo porovnává vlastníka v cestě s identitou ověřenou Firebase. Skrytí cizích dat v HTML nestačí. Soubor v Gitu sám pravidla nenasazuje. Tato základní pravidla ověřují vlastnictví; validace polí je rozšiřující úkol.
 
-## 2. Jeden Firebase klient
+## 2. Lokální konfigurace a Firebase klient
 
-Vytvořte krátký soubor `src/app/firebase.config.ts` a vložte **vlastní webovou konfiguraci**. Níže uvedené hodnoty jsou zástupné, s nimi přihlášení nefunguje.
+### 2.1 Vyplňte lokální `.env`
 
-```typescript
-export const firebaseConfig = {
-  apiKey: 'VLASTNI_API_KEY',
-  authDomain: 'VLASTNI_PROJEKT.firebaseapp.com',
-  projectId: 'VLASTNI_PROJEKT',
-  storageBucket: 'HODNOTA_Z_FIREBASE_CONSOLE',
-  messagingSenderId: 'HODNOTA_Z_FIREBASE_CONSOLE',
-  appId: 'HODNOTA_Z_FIREBASE_CONSOLE',
-};
+V kořeni vlastní aplikace `counter-app` vytvořte `.env.example` podle [připravené šablony](../podklady/.env.example). Šablonu ponechte bez hodnot; bude součástí Gitu.
+
+Vedle ní vytvořte soubor `.env` se stejnými názvy proměnných a doplňte hodnoty webové konfigurace z Firebase Console:
+
+```dotenv
+FIREBASE_API_KEY=VLASTNI_API_KEY
+FIREBASE_AUTH_DOMAIN=VLASTNI_PROJEKT.firebaseapp.com
+FIREBASE_PROJECT_ID=VLASTNI_PROJEKT
+FIREBASE_STORAGE_BUCKET=HODNOTA_Z_FIREBASE_CONSOLE
+FIREBASE_MESSAGING_SENDER_ID=HODNOTA_Z_FIREBASE_CONSOLE
+FIREBASE_APP_ID=HODNOTA_Z_FIREBASE_CONSOLE
 ```
 
-Používáme jeden výukový projekt pro vývoj i sestavení, takže konfiguraci později nepřenášíme mezi environment soubory. Webový API klíč není oprávnění k databázi; přístup chrání přihlášení a pravidla. Soukromý klíč servisního účtu sem nepatří.
+Vlastnost `apiKey` odpovídá `FIREBASE_API_KEY`, `authDomain` odpovídá `FIREBASE_AUTH_DOMAIN` atd. Zástupné hodnoty nahraďte vlastními. `.env` patří do kořene projektu, nikoliv do `src/` nebo `src/assets/`.
+
+Do hlavního `.gitignore` aplikace doplňte:
+
+```gitignore
+.env
+.env.*
+!.env.example
+/src/app/firebase.config.ts
+```
+
+Do Gitu patří prázdná šablona `.env.example`. Soubor `.env` a vygenerovaný `firebase.config.ts` budou ignorované. Pokud už některý z nich Git sleduje, přestaňte jej sledovat pomocí `git rm --cached .env` nebo `git rm --cached src/app/firebase.config.ts` podle skutečného stavu; lokální soubor zůstane zachovaný. Již publikované hodnoty tím nezmizí z historie.
+
+**Co `.env` řeší:** odděluje lokální konfiguraci od zdrojového kódu v Gitu. Webová konfigurace Firebase se při buildu vloží do JavaScriptu a je dostupná uživateli také ve WebView na Androidu. Firebase API klíč identifikuje projekt; přístup k datům chrání přihlášení a Firestore Rules. Soukromé klíče servisního účtu a jiné serverové secrets do klientské aplikace ani tohoto `.env` nepatří. [Vysvětlení Firebase API klíčů](https://firebase.google.com/docs/projects/api-keys)
+
+### 2.2 Připravte konfiguraci před spuštěním
+
+Angular samotný `.env` automaticky nenačte. Vytvořte v aplikaci složku `scripts` a uložte do ní [připravený skript generate-firebase-config.mjs](../podklady/generate-firebase-config.mjs) jako `scripts/generate-firebase-config.mjs`. Je to pomocný nástroj pro build; nepatří do Angular služby. Používá vestavěnou podporu Node.js 26 a nepotřebuje další npm balíček.
+
+Skript načte `.env`, ověří šest povinných hodnot a vygeneruje `src/app/firebase.config.ts`. Z ostatních proměnných nic nekopíruje a hodnoty nevypisuje do terminálu. Při chybě zastaví příkaz.
+
+Do existujícího objektu `scripts` v `package.json` **doplňte následující položky**. Zachovejte `start`, `build`, `lint`, `test`, `watch` a ostatní položky. Pokud již některý z uvedených přípravných skriptů máte, spojte jeho příkazy pomocí `&&`.
+
+```json
+"config:firebase": "node scripts/generate-firebase-config.mjs",
+"prestart": "npm run config:firebase",
+"prebuild": "npm run config:firebase",
+"prelint": "npm run config:firebase",
+"pretest": "npm run config:firebase",
+"prewatch": "npm run config:firebase"
+```
+
+Jde o položky objektu, nikoliv celý soubor JSON; mezi položkami musí být čárky. npm spouští `prestart` před `npm start`, `prebuild` před `npm run build` atd.
+
+Ověřte přípravu:
+
+```bash
+npm run config:firebase
+git check-ignore .env src/app/firebase.config.ts
+git status --short
+```
+
+`git check-ignore` má vypsat oba soubory. V `git status` se mají objevit `.env.example`, skript a úpravy `package.json` a `.gitignore`, nikoliv `.env` ani vygenerovaná konfigurace.
+
+Od tohoto kroku aplikaci spouštějte přes **`npm start`** a sestavujte přes **`npm run build`**. Tyto příkazy zajistí přípravu konfigurace i po čerstvém klonování. Samostatné `ionic serve`, `ionic build` nebo `ng build` npm přípravné skripty nespouštějí. Po změně `.env` zastavte vývojový server a znovu spusťte `npm start`.
+
+### 2.3 Připojte Firebase SDK
 
 Vytvořte `src/app/firebase.client.ts`:
 
@@ -320,7 +368,7 @@ Na začátek existujícího `ion-content` přidejte:
 }
 ```
 
-**Teď ověřte:** `npm run lint`, `ionic build`, potom `ionic serve`. Vytvořte cvičný účet A, obnovte stránku, odhlaste se a přihlaste znovu. Ve Firebase **Authentication → Users** najděte jeho e-mail a UID. Vyzkoušejte nesprávné heslo a následný správný pokus.
+**Teď ověřte:** `npm run lint`, `npm run build`, potom `npm start`. Vytvořte cvičný účet A, obnovte stránku, odhlaste se a přihlaste znovu. Ve Firebase **Authentication → Users** najděte jeho e-mail a UID. Vyzkoušejte nesprávné heslo a následný správný pokus.
 
 Historie je v tomto kontrolním bodě ještě lokální. Přihlášení samo data nepřesouvá a účty zatím neslouží k oddělení historie. V následující části přidáte ukládání a oddělení dat podle účtu ve Firestore.
 
@@ -526,7 +574,7 @@ Ponechte větvení načítání / prázdná historie / seznam i `DatePipe`. Str�
 
 ## 8. Ověření účtů a synchronizace
 
-Spusťte `ionic serve`. Použijte dva cvičné účty s odlišným e-mailem.
+Spusťte `npm start`. Použijte dva cvičné účty s odlišným e-mailem.
 
 1. Pod účtem A uložte dva záznamy. V Console najděte `users/UID_UCTU_A/counters`. Obnovte stránku přímo na Historii; relace i data se mají obnovit.
 2. Odstraňte jeden záznam a ověřte změnu v Console. Zkuste i **Vymazat vše** a znovu vytvořte záznam pro další pokusy.
@@ -542,10 +590,10 @@ Pouhé otevření různých účtů ověřuje správné cesty v aplikaci. Pokus 
 
 ```bash
 npm run lint
-ionic build
+npm run build
 git diff --check
 git diff
-git add package.json package-lock.json src firestore.rules
+git add package.json package-lock.json .gitignore .env.example scripts src firestore.rules
 git commit -m "CV05: ucet a cloudova historie"
 ```
 
@@ -555,6 +603,7 @@ git commit -m "CV05: ucet a cloudova historie"
 - [ ] Dva účty mají oddělené historie; dvě okna stejného účtu sdílejí změny.
 - [ ] Rules Playground odmítne cizí i nepřihlášený přístup.
 - [ ] Pravidla v Console jsou publikovaná a odpovídají souboru v Gitu.
+- [ ] `.env` a vygenerovaná konfigurace nejsou v Gitu; prázdná `.env.example` a generovací skript ano.
 - [ ] Lint a sestavení prošly.
 
 ## Když se nedaří
@@ -562,7 +611,8 @@ git commit -m "CV05: ucet a cloudova historie"
 | Projev | Co ověřit |
 | --- | --- |
 | `auth/operation-not-allowed` | Email/Password je povolen ve správném projektu. |
-| Chybný API klíč nebo projekt | Ve `firebase.config.ts` jsou vlastní hodnoty webové aplikace. |
+| Chybný API klíč nebo projekt | Opravte hodnoty v `.env` a znovu spusťte `npm start` nebo `npm run build`. |
+| Chybí `firebase.config.ts` | Doplňte `.env` a spusťte `npm run config:firebase`; zkontrolujte npm přípravné skripty. |
 | `permission-denied` | Publikovaná pravidla, UID účtu a cesta dokumentu. Pravidla neuvolňujte. |
 | Historie je po přepojení prázdná | Preferences se nepřenášejí, vytvořte nový cloudový záznam. |
 | Čekání na zápis nekončí | Obnovte internet, zkontrolujte Network a Console; čekající operace může být potvrzena až po připojení. |
@@ -575,6 +625,8 @@ Vyberte jeden úkol: potvrzení před smazáním historie, reset hesla přes `se
 
 ## Zdroje
 
+- [Node.js – načtení formátu .env pomocí parseEnv](https://nodejs.org/api/util.html#utilparseenvcontent)
+- [npm – přípravné skripty](https://docs.npmjs.com/cli/v11/using-npm/scripts/)
 - [Firebase – přihlášení e-mailem a heslem](https://firebase.google.com/docs/auth/web/password-auth)
 - [Firebase – živé změny a odpojení posluchače](https://firebase.google.com/docs/firestore/query-data/listen)
 - [Firebase – pravidla podle identity uživatele](https://firebase.google.com/docs/firestore/security/rules-conditions)

@@ -199,7 +199,7 @@ Pro seznam použijeme běžné HTML; nepotřebujeme nové karty ani výběrové 
 
 ## 8. Ověření v Network a chybové stavy
 
-Spusťte `ionic serve`, přihlaste se a otevřete třetí záložku.
+Spusťte `npm start`, přihlaste se a otevřete třetí záložku.
 
 1. Otevřete DevTools → **Network**, vymažte seznam a stiskněte **Načíst svátky**. Najděte požadavek `PublicHolidays`, metodu GET, parametry, status 200 a odpověď JSON.
 2. Ověřte pořadí dat a české názvy.
@@ -213,7 +213,7 @@ Spusťte `ionic serve`, přihlaste se a otevřete třetí záložku.
 
 ```bash
 npm run lint
-ionic build
+npm run build
 git diff --check
 git diff
 git add src

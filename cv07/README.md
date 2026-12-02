@@ -25,7 +25,7 @@ Ve vlastním `counter-app`, na dokončeném CV06:
 git status
 git switch -c cv07/android
 npm run lint
-ionic build
+npm run build
 npm ls @capacitor/core @capacitor/cli @capacitor/android
 ```
 
@@ -56,7 +56,7 @@ npm install @capacitor/android@8.5.0
 Pokud jej již máte ve stejné řadě jako `core` a `cli`, instalaci vynechte. Případné rozdíly hlavních verzí nejprve sjednoťte podle projektu; celý kurz nepovyšujte na Capacitor 9.
 
 ```bash
-ionic build
+npm run build
 npx cap add android
 npx cap sync android
 npx cap open android
@@ -91,15 +91,15 @@ Samotné ukončení aplikace data nemaže. Odinstalování nebo vymazání dat a
 Změňte například jeden text v HTML a proveďte:
 
 ```bash
-ionic build
+npm run build
 npx cap sync android
 ```
 
-Potom v Android Studiu znovu stiskněte Run. Ověřte nový text. Samotné `ionic serve` soubory uvnitř již nainstalované aplikace neaktualizuje.
+Potom v Android Studiu znovu stiskněte Run. Ověřte nový text. Samotné `npm start` soubory uvnitř již nainstalované aplikace neaktualizuje.
 
 | Příkaz | Co dělá |
 | --- | --- |
-| `ionic build` | Vytvoří webové soubory v `www/`. |
+| `npm run build` | Vytvoří webové soubory v `www/`. |
 | `npx cap sync android` | Přenese je do Android projektu a synchronizuje pluginy. |
 | Run / `npx cap run android` | Sestaví a spustí nativní aplikaci. |
 
@@ -136,7 +136,7 @@ Vygenerovaný `android/.gitignore` ponechte. Do hlavního `.gitignore` doplňte,
 
 ```bash
 npm run lint
-ionic build
+npm run build
 npx cap sync android
 git diff --check
 git status --short

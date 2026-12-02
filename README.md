@@ -39,6 +39,10 @@ Další příkazy a úpravy provádějte v tomto projektu `counter-app`.
 
 Používáme: Node.js 26, Angular 22, Ionic 9, Capacitor 8.5 a TypeScript 6. Existující projekt nepřevádějte na novou hlavní verzi frameworku. V CV05 doplníte Firebase JS SDK 12.
 
+## Firebase konfigurace
+
+V CV05 nastavíte lokální `.env` podle [prázdné šablony](podklady/.env.example). Konfigurace se před spuštěním a buildem vygeneruje pomocí [přípravného skriptu](podklady/generate-firebase-config.mjs). `.env` ani vygenerovaný soubor se necommitují. Od CV05 používejte `npm start` a `npm run build`, které přípravu spustí automaticky. Podrobný postup je v [CV05, kroku 2](cv05/README.md#2-lokální-konfigurace-a-firebase-klient).
+
 ## Jak číst ukázky
 
 Každý krok uvádí cílový soubor a místo vložení. **Importy** patří nad třídu, **vlastnosti, konstruktor a metody** dovnitř třídy. Když už import ze stejného balíčku existuje, doplňte jej. Samostatně vypsané Ionic komponenty patří také do pole `imports` v dekorátoru `@Component`.
