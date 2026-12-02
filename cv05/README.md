@@ -195,24 +195,48 @@ async logout(): Promise<void> {
 
 Po registraci je uživatel rovnou přihlášen. Heslo neukládáme do Preferences ani do Firestore; relaci spravuje SDK. Chyby těchto metod zachytí formulář.
 
-## 4. Přihlašovací obrazovka v kořenové komponentě
+## 4. Samostatná přihlašovací komponenta
 
-### 4.1 Importy a stav
+`LoginComponent` bude obsahovat formulář a jeho obsluhu. `AppComponent` bude podle stavu přihlášení zobrazovat buď tuto komponentu, nebo aplikaci se záložkami. Obě komponenty si injektují stejnou službu `AccountService`, takže nepotřebujeme `@Input`, `@Output` ani předávání hesla rodiči.
 
-V `src/app/app.component.ts` doplňte tyto importy k existujícím. Import `Component` ponechte. Používané komponenty z Ionicu přidejte také do pole `imports` dekorátoru, stejně jako `FormsModule`. `NgForm` je typ a do pole nepatří.
+### 4.1 Vygenerujte komponentu a připravte importy
+
+V kořeni vlastní aplikace spusťte:
+
+```bash
+npx ng generate @schematics/angular:component components/login --type=component --style=scss --standalone --skip-tests
+```
+
+V `src/app/components/login/login.component.ts` ponechte vygenerovanou třídu `LoginComponent` a dekorátor `@Component`. K importu `Component` z Angularu doplňte `inject` a `signal` a přidejte další importy:
 
 ```typescript
 import { inject, signal } from '@angular/core';
 import { FormsModule, type NgForm } from '@angular/forms';
 import { FirebaseError } from 'firebase/app';
 import { IonButton, IonContent, IonInput } from '@ionic/angular';
-import { AccountService } from './services/account.service';
+import { AccountService } from '../../services/account.service';
 ```
 
-Do `AppComponent` přidejte:
+Do pole `imports` v dekorátoru `@Component` doplňte:
 
 ```typescript
-readonly auth = inject(AccountService);
+FormsModule, IonButton, IonContent, IonInput,
+```
+
+`NgForm` je typ a do pole `imports` nepatří. Do stejného dekorátoru přidejte vlastnost:
+
+```typescript
+host: { class: 'ion-page' },
+```
+
+Třída `ion-page` na hostitelském elementu zajistí, aby přihlašovací obrazovka s `ion-content` vyplnila dostupnou plochu. Selektor komponenty má být `app-login`.
+
+### 4.2 Stav formuláře
+
+Do třídy `LoginComponent` přidejte:
+
+```typescript
+private readonly auth = inject(AccountService);
 readonly busy = signal(false);
 readonly errorMessage = signal('');
 registering = false;
@@ -220,7 +244,11 @@ email = '';
 password = '';
 ```
 
-### 4.2 Metody formuláře
+E-mail, heslo a stav formuláře patří pouze přihlašovací komponentě. Služba zajišťuje komunikaci s Firebase a sdílený stav účtu.
+
+### 4.3 Metody formuláře
+
+Do stejné třídy přidejte přepínání registrace a obsluhu odeslání:
 
 ```typescript
 toggleMode(): void {
@@ -277,9 +305,60 @@ private messageFor(error: unknown): string {
 
 Pro nesprávné přihlašovací údaje používáme obecnou zprávu. Vývojářské podrobnosti případně hledejte v Network a Firebase Console.
 
-### 4.3 Obalte existující router
+### 4.4 Šablona přihlašovací komponenty
 
-V `app.component.html` ponechte `<ion-app>` a `<ion-router-outlet>`. **Uvnitř `ion-app` před router** vložte:
+V `src/app/components/login/login.component.html` odstraňte vygenerovaný ukázkový odstavec. Nejprve vložte obal obrazovky:
+
+```html
+<ion-content class="ion-padding">
+  <h1>{{ registering ? 'Registrace' : 'Přihlášení' }}</h1>
+  <!-- Sem vložte formulář z následujícího bloku. -->
+</ion-content>
+```
+
+Komentář pod nadpisem nahraďte formulářem:
+
+```html
+<form #form="ngForm" (ngSubmit)="submit(form)">
+  <ion-input label="E-mail" labelPlacement="stacked" type="email"
+    name="email" autocomplete="email" [(ngModel)]="email"
+    [disabled]="busy()" required email></ion-input>
+  <ion-input label="Heslo" labelPlacement="stacked" type="password"
+    name="password" [(ngModel)]="password" [disabled]="busy()"
+    [autocomplete]="registering ? 'new-password' : 'current-password'"
+    [minlength]="registering ? 6 : 1" required></ion-input>
+  @if (errorMessage()) {
+    <p role="alert">{{ errorMessage() }}</p>
+  }
+  <ion-button expand="block" type="submit" [disabled]="form.invalid || busy()">
+    {{ registering ? 'Vytvořit účet' : 'Přihlásit se' }}
+  </ion-button>
+  <ion-button type="button" fill="clear" [disabled]="busy()" (click)="toggleMode()">
+    {{ registering ? 'Mám účet' : 'Vytvořit nový účet' }}
+  </ion-button>
+</form>
+```
+
+`name` připojí pole k `NgForm`, `ngSubmit` funguje i klávesou Enter. Šestimístné minimum je základ formuláře; případnou přísnější politiku hesel vyhodnotí Firebase.
+
+### 4.5 Zapojte komponentu do kořene aplikace
+
+V `src/app/app.component.ts` ponechte import `Component`, `IonApp` a `IonRouterOutlet`. Doplňte:
+
+```typescript
+import { inject } from '@angular/core';
+import { IonContent } from '@ionic/angular';
+import { AccountService } from './services/account.service';
+import { LoginComponent } from './components/login/login.component';
+```
+
+`IonContent` a `LoginComponent` přidejte do pole `imports` v dekorátoru `AppComponent`. Do třídy přidejte jedinou vlastnost:
+
+```typescript
+readonly auth = inject(AccountService);
+```
+
+V `src/app/app.component.html` ponechte obal `<ion-app>` a existující `<ion-router-outlet>`. **Uvnitř `ion-app` před router** vložte:
 
 ```html
 @if (!auth.ready()) {
@@ -289,35 +368,15 @@ V `app.component.html` ponechte `<ion-app>` a `<ion-router-outlet>`. **Uvnitř `
 } @else if (auth.user()) {
 ```
 
-**Za router, před `</ion-app>`** vložte následující větev:
+**Za router, před `</ion-app>`** vložte:
 
 ```html
 } @else {
-  <ion-content class="ion-padding">
-    <h1>{{ registering ? 'Registrace' : 'Přihlášení' }}</h1>
-    <form #form="ngForm" (ngSubmit)="submit(form)">
-      <ion-input label="E-mail" labelPlacement="stacked" type="email"
-        name="email" autocomplete="email" [(ngModel)]="email"
-        [disabled]="busy()" required email></ion-input>
-      <ion-input label="Heslo" labelPlacement="stacked" type="password"
-        name="password" [(ngModel)]="password" [disabled]="busy()"
-        [autocomplete]="registering ? 'new-password' : 'current-password'"
-        [minlength]="registering ? 6 : 1" required></ion-input>
-      @if (errorMessage()) {
-        <p role="alert">{{ errorMessage() }}</p>
-      }
-      <ion-button expand="block" type="submit" [disabled]="form.invalid || busy()">
-        {{ registering ? 'Vytvořit účet' : 'Přihlásit se' }}
-      </ion-button>
-      <ion-button type="button" fill="clear" [disabled]="busy()" (click)="toggleMode()">
-        {{ registering ? 'Mám účet' : 'Vytvořit nový účet' }}
-      </ion-button>
-    </form>
-  </ion-content>
+  <app-login></app-login>
 }
 ```
 
-`name` připojí pole k `NgForm`, `ngSubmit` funguje i klávesou Enter. Šestimístné minimum je základ formuláře; případnou přísnější politiku hesel vyhodnotí Firebase. Přihlášenému uživateli se vykreslí aplikace se záložkami.
+Po přihlášení Firebase zavolá posluchač `onAuthStateChanged()` ve službě. Ten aktualizuje signal uživatele a `AppComponent` zobrazí aplikaci se záložkami. `LoginComponent` o úspěchu neposílá vlastní událost rodiči; sdílený stav účtu poskytuje `AccountService`.
 
 ## 5. Odhlášení a první kontrolní bod
 
